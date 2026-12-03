@@ -1,9 +1,11 @@
-*.vscode
+.vscode/
 
 data/raw_videos/*
+!data/raw_videos/.gitkeep
+
 data/test_videos/*
-utills/__pycache__/
+!data/test_videos/.gitkeep
+
+__pycache__/
 venv/
 env/
-
-!data/raw_videos/README.md
