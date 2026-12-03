@@ -17,7 +17,7 @@ LEARNING_RATE = 0.001
 
 
 class ActionMLP(nn.Module):
-    def __init__(self, input_size=30 * 99, num_classes=2):
+    def __init__(self, input_size=30 * 99, num_classes=3):
         super().__init__()
 
         self.network = nn.Sequential(
@@ -47,6 +47,10 @@ def main():
     X_val = np.load(DATA_DIR / "X_val.npy")
     y_val = np.load(DATA_DIR / "y_val.npy")
 
+    # 1. 클래스 개수 자동 계산 (추가)
+    num_classes = int(len(np.unique(y_train)))
+    print("Num classes:", num_classes)
+
     train_dataset = TensorDataset(
         torch.tensor(X_train, dtype=torch.float32),
         torch.tensor(y_train, dtype=torch.long)
@@ -63,8 +67,8 @@ def main():
         val_dataset, batch_size=BATCH_SIZE
     )
 
-    # Create MLP model
-    model = ActionMLP().to(device)
+    # 2. 계산된 클래스 개수를 모델에 전달 (수정)
+    model = ActionMLP(num_classes=num_classes).to(device)
 
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(
