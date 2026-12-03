@@ -5,4 +5,4 @@ utills/__pycache__/
 venv/
 env/
 
-!raw_videos/README.md
+!data/raw_videos/README.md
