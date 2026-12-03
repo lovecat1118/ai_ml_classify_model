@@ -1,7 +1,7 @@
 *.vscode
 
-data/raw_videos/
-data/test_videos/
+data/raw_videos/*
+data/test_videos/*
 utills/__pycache__/
 venv/
 env/
