@@ -1,0 +1,8 @@
+*.vscode
+
+data/raw_videos/*
+utills/__pycache__/
+venv/
+env/
+
+!raw_videos/README.md
