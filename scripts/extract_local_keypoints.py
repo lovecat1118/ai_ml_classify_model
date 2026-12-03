@@ -1,3 +1,5 @@
+# scripts/extract_local_keypoints.py
+
 import os
 import glob
 import cv2
@@ -33,6 +35,9 @@ pose_model = mp_pose.Pose(
 
 
 def extract_3d_keypoints(video_path, dir_path=RAW_KEYPOINT_DIR, name="Data"):
+    # 출력 대상 폴더가 없으면 자동 생성
+    os.makedirs(dir_path, exist_ok=True)
+
     cap = cv2.VideoCapture(video_path)
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     pose_rows = []
@@ -42,7 +47,7 @@ def extract_3d_keypoints(video_path, dir_path=RAW_KEYPOINT_DIR, name="Data"):
         desc=f"Extracting {name}",
         ascii=True,
         dynamic_ncols=False,
-        disable=False,  # 진행률 바 표시
+        disable=False,
     )
     frame_idx = 0
 
@@ -81,13 +86,22 @@ def extract_3d_keypoints(video_path, dir_path=RAW_KEYPOINT_DIR, name="Data"):
 
 
 def process_folder(video_dir, out_dir):
-    video_paths = sorted(glob.glob(os.path.join(video_dir, "*.mp4")))
+    # 하위 클래스 폴더들까지 재귀적으로 탐색하여 .mp4 파일만 수집
+    video_paths = sorted(
+        glob.glob(os.path.join(video_dir, "**", "*.mp4"), recursive=True)
+    )
     print(f"\n📂 {video_dir} 에서 {len(video_paths)}개 영상 발견")
 
     for video_path in video_paths:
-        # 확장자(.mp4) 제외한 순수 파일명을 name으로 사용
+        # video_dir 기준 상대 경로의 폴더명 추출 (예: "circle", "rotation")
+        rel_dir = os.path.relpath(os.path.dirname(video_path), video_dir)
+
+        # 루트 바로 아래에 파일이 있으면 out_dir, 클래스 폴더 아래면 out_dir/클래스명
+        target_out_dir = out_dir if rel_dir == "." else os.path.join(out_dir, rel_dir)
+        os.makedirs(target_out_dir, exist_ok=True)
+
         name = os.path.splitext(os.path.basename(video_path))[0]
-        extract_3d_keypoints(video_path, out_dir, name)
+        extract_3d_keypoints(video_path, target_out_dir, name)
 
 
 def main():
