@@ -7,18 +7,18 @@
 
 ```text
 root/
-├── checkpoints/                 # 학습된 모델 폴더 (자동 생성됨)
+├── checkpoints/                 # 학습된 모델 폴더 (코드에서 생성)
 ├── data/
 │   ├── raw_videos/              # 학습용 원본 영상 (클래스 이름으로 하위 폴더를 만들고 영상을 넣으세요)
 │   ├── test_videos/             # 테스트용 원본 영상 (클래스 이름으로 하위 폴더를 만들고 영상을 넣으세요)
 │   ├── raw_keypoints/           # 학습용 영상에서 추출된 키포인트 (클래스 이름으로 된 하위 폴더로 구별)
 │   ├── test_keypoints/          # 테스트용 영상에서 추출된 키포인트 (클래스 이름으로 된 하위 폴더로 구별)
-│   └── dataset/                 # 학습용 데이터셋 폴더 (자동 생성됨)
+│   └── dataset/                 # 학습용 데이터셋 폴더 (코드에서 생성)
 ├── scripts/
 │   ├── p1_extract_keypoints.py  # 1단계: 영상에서 3D 키포인트 추출
 │   ├── p2_create_dataset.py     # 2단계: 키포인트를 바탕으로 학습용 데이터셋 생성
 │   ├── p3_train_mlp.py          # 3단계-1: MLP 모델 학습 및 결과 저장
-│   ├── p3_train_mine.py          # 3단계-2: 모델 학습 및 결과 저장
+│   ├── p3_train_mine.py         # 3단계-2: 모델 학습 및 결과 저장
 │   └── p4_predict.py            # 4단계: 분류 테스트 및 3D 스켈레톤 시각화
 ├── utils/
 │   └── viser_test.py            # Viser 기반 3D 스켈레톤 웹 뷰어 모듈
