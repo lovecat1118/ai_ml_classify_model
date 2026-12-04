@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from utils.viser_test import PoseViser
 
 ActionMLP = import_module("p3_train_mlp").ActionMLP
+ActionCNN = import_module("p3_train_cnn").ActionCNN
 
 MODEL_DIR = ROOT / "checkpoints"
 LABEL_PATH = ROOT / "data" / "dataset" / "labels.json"
@@ -30,6 +31,8 @@ MODEL_COLORS = ["#2563eb", "#f97316", "#10b981"]  # 최대 3개 모델 선 색�
 def create_model_from_filename(stem_name, num_classes):
     """체크포인트 파일명 키워드에 따라 알맞은 모델 구조를 생성"""
     name = stem_name.lower()
+    if "cnn" in name:
+        return ActionCNN(num_classes=num_classes)
     return ActionMLP(num_classes=num_classes)
 
 
