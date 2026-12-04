@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 import numpy as np
@@ -9,7 +8,7 @@ from torch.utils.data import TensorDataset, DataLoader
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data" / "dataset"
 MODEL_DIR = ROOT / "checkpoints"
-MODEL_FILENAME = "best_mine.pth"
+MODEL_FILENAME = "best_cnn.pth"
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
 BATCH_SIZE = 16
@@ -17,21 +16,34 @@ EPOCHS = 30
 LEARNING_RATE = 0.001
 
 
-class ActionMLP(nn.Module):
-    def __init__(self, input_size=30 * 99, num_classes=3):
+class ActionCNN(nn.Module):
+    def __init__(self, in_channels=99, num_classes=3):
         super().__init__()
 
-        self.network = nn.Sequential(
-            nn.Flatten(),
-            nn.Linear(input_size, 128),
+        self.features = nn.Sequential(
+            nn.Conv1d(in_channels, 64, kernel_size=5, padding=2),
+            nn.BatchNorm1d(64),
             nn.ReLU(),
+            nn.Dropout(0.2),
+            nn.Conv1d(64, 128, kernel_size=3, padding=1),
+            nn.BatchNorm1d(128),
+            nn.ReLU(),
+            nn.AdaptiveAvgPool1d(1),
+        )
+
+        self.classifier = nn.Sequential(
+            nn.Flatten(),
             nn.Linear(128, 64),
             nn.ReLU(),
-            nn.Linear(64, num_classes)
+            nn.Dropout(0.2),
+            nn.Linear(64, num_classes),
         )
 
     def forward(self, x):
-        return self.network(x)
+        # (Batch, 30, 99) -> Conv1d 입력 형태 (Batch, 99, 30)
+        x = x.transpose(1, 2)
+        x = self.features(x)
+        return self.classifier(x)
 
 
 def main():
@@ -48,7 +60,6 @@ def main():
     X_val = np.load(DATA_DIR / "X_val.npy")
     y_val = np.load(DATA_DIR / "y_val.npy")
 
-    # 1. 클래스 개수 자동 계산 (추가)
     num_classes = int(len(np.unique(y_train)))
     print("Num classes:", num_classes)
 
@@ -68,8 +79,7 @@ def main():
         val_dataset, batch_size=BATCH_SIZE
     )
 
-    # 2. 계산된 클래스 개수를 모델에 전달 (수정)
-    model = ActionMLP(num_classes=num_classes).to(device)
+    model = ActionCNN(num_classes=num_classes).to(device)
 
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(
@@ -78,9 +88,9 @@ def main():
     )
 
     best_val_acc = -1.0
+    best_val_loss = float("inf")
 
     for epoch in range(EPOCHS):
-
         # Training
         model.train()
         train_loss = 0.0
@@ -133,8 +143,12 @@ def main():
             f"Val Acc: {val_acc:.3f}"
         )
 
-        if val_acc > best_val_acc:
+        # 정확도가 더 높거나, 정확도가 같을 때(예: 1.000) 손실이 더 낮으면 저장
+        if (val_acc > best_val_acc) or (
+            val_acc == best_val_acc and val_loss < best_val_loss
+        ):
             best_val_acc = val_acc
+            best_val_loss = val_loss
 
             torch.save(
                 model.state_dict(),
@@ -142,7 +156,7 @@ def main():
             )
 
     print("\nTraining completed.")
-    print(f"Best validation accuracy: {best_val_acc:.3f}")
+    print(f"Best validation accuracy: {best_val_acc:.3f} (Loss: {best_val_loss:.4f})")
 
 
 if __name__ == "__main__":

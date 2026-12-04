@@ -20,7 +20,7 @@ root/
 │   ├── p1_extract_keypoints.py  # 1단계: 영상에서 3D 키포인트 추출
 │   ├── p2_create_dataset.py     # 2단계: 키포인트를 바탕으로 학습용 데이터셋 생성
 │   ├── p3_train_mlp.py          # 3단계-1: MLP 모델 학습 및 결과 저장
-│   ├── p3_train_mine.py         # 3단계-2: 모델 학습 및 결과 저장
+│   ├── p3_train_cnn.py          # 3단계-2: CNN 모델 학습 및 결과 저장
 │   ├── p4_predict.py            # 4단계-1: 분류 테스트 및 3D 스켈레톤 시각화
 │   └── p4_predict_all.py        # 4단계-2: 모델 정확도 확인용, 한번에 볼 수 있는 표 출력(터미널)
 ├── utils/
