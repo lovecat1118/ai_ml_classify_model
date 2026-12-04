@@ -22,8 +22,7 @@ root/
 │   └── p4_predict.py            # 4단계: 분류 테스트 및 3D 스켈레톤 시각화
 ├── utils/
 │   └── viser_test.py            # Viser 기반 3D 스켈레톤 웹 뷰어 모듈
-├── environment.yml              # Conda 가상환경 설정 파일
-├── requirements.txt             # 패키지 명세
+├── requirements.txt             # 패키지 리스트
 └── README.md
 ```
 
