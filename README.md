@@ -26,7 +26,7 @@ root/
 └── README.md
 ```
 
-## 2. 환경 설정 (Environment Setup)
+## 2. 환경 설정
 
 본 프로젝트는 **Python 3.10** 환경에서 작성되었습니다. 
 
