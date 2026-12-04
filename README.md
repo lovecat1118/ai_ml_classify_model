@@ -7,13 +7,13 @@
 
 ```text
 root/
-├── checkpoints/                 # 학습된 모델 (저용량)
+├── checkpoints/                 # 학습된 모델 폴더 (자동 생성됨)
 ├── data/
 │   ├── raw_videos/              # 학습용 원본 영상 (클래스 이름으로 하위 폴더를 만들고 영상을 넣으세요)
 │   ├── test_videos/             # 테스트용 원본 영상 (클래스 이름으로 하위 폴더를 만들고 영상을 넣으세요)
 │   ├── raw_keypoints/           # 학습용 영상에서 추출된 키포인트 (클래스 이름으로 된 하위 폴더로 구별)
 │   ├── test_keypoints/          # 테스트용 영상에서 추출된 키포인트 (클래스 이름으로 된 하위 폴더로 구별)
-│   └── dataset/                 # 전처리 완료된 NumPy 데이터셋 및 labels.json (자동 생성됨)
+│   └── dataset/                 # 학습용 데이터셋 폴더 (자동 생성됨)
 ├── scripts/
 │   ├── p1_extract_keypoints.py  # 1단계: 영상에서 3D 키포인트 추출
 │   ├── p2_create_dataset.py     # 2단계: 키포인트를 바탕으로 학습용 데이터셋 생성
