@@ -7,13 +7,14 @@ import numpy as np
 import pandas as pd
 import torch
 
+import webbrowser
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 ActionMLP = import_module("p3_train_mlp").ActionMLP
-# 다른 모델 아키텍처도 함께 쓰려면 아래 주석을 해제해 import하세요
-# ActionLSTM = import_module("p3_train_lstm").ActionLSTM
+ActionCNN = import_module("p3_train_cnn").ActionCNN
 
 MODEL_DIR = ROOT / "checkpoints"
 LABEL_PATH = ROOT / "data" / "dataset" / "labels.json"
@@ -34,6 +35,8 @@ def create_model_from_filename(stem_name, num_classes):
     name = stem_name.lower()
     # if "lstm" in name:
     #     return ActionLSTM(num_classes=num_classes)
+    if "cnn" in name:
+        return ActionCNN(num_classes=num_classes)
     return ActionMLP(num_classes=num_classes)
 
 
@@ -123,7 +126,11 @@ def main():
         except ValueError as e:
             print(f"[건너뜀] {path.name}: {e}")
 
-    # 3. 모델별 전체 테스트 결과 표 출력
+    # 3. 모델별 전체 테스트 결과 표 생성 (HTML 저장 후 브라우저 자동 실행)
+    out_dir = ROOT / "results"
+    out_dir.mkdir(exist_ok=True)
+    html_sections = []
+
     for model_name, model in models.items():
         rows = []
         correct_count = 0
@@ -155,12 +162,57 @@ def main():
 
         df = pd.DataFrame(rows)
         acc = (correct_count / eval_count) * 100 if eval_count else 0.0
-        exp_note = f"  |  experimental {exp_count}개 제외" if exp_count else ""
+        exp_note = f" | experimental {exp_count}개 제외" if exp_count else ""
 
-        print("\n" + "=" * 80)
-        print(f"모델: {model_name}  |  정확도: {correct_count}/{eval_count} ({acc:.1f}%){exp_note}")
-        print("=" * 80)
-        print(df.to_string(index=False))
+        # 터미널에는 요약 1줄만 출력
+        print(f"[{model_name}] 정확도: {correct_count}/{eval_count} ({acc:.1f}%){exp_note}")
+
+        # HTML 표 생성 (X는 빨간색, -는 회색 강조)
+        headers = "".join(f"<th>{col}</th>" for col in df.columns)
+        body_rows = []
+        for _, r in df.iterrows():
+            res = r["결과"]
+            row_cls = "wrong" if res == "X" else ("exp" if res == "-" else "")
+            cells = "".join(f"<td>{r[col]}</td>" for col in df.columns)
+            body_rows.append(f"<tr class='{row_cls}'>{cells}</tr>")
+
+        html_sections.append(f"""
+        <h2>모델: {model_name}
+            <span class="badge">정확도: {correct_count}/{eval_count} ({acc:.1f}%){exp_note}</span>
+        </h2>
+        <table>
+            <thead><tr>{headers}</tr></thead>
+            <tbody>{''.join(body_rows)}</tbody>
+        </table>
+        """)
+
+    html_doc = f"""<!DOCTYPE html>
+    <html lang="ko">
+    <head>
+    <meta charset="UTF-8">
+    <title>모델 평가 결과</title>
+    <style>
+    body {{ font-family: 'Malgun Gothic', sans-serif; padding: 24px; background: #fafafa; color: #222; }}
+    h2 {{ margin-top: 32px; font-size: 18px; }}
+    .badge {{ font-size: 13px; font-weight: normal; color: #555; margin-left: 8px; }}
+    table {{ border-collapse: collapse; width: 100%; background: #fff; font-size: 13px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }}
+    th, td {{ border: 1px solid #e5e7eb; padding: 7px 10px; text-align: center; }}
+    th {{ background: #f3f4f6; font-weight: 600; }}
+    td:first-child {{ text-align: left; font-family: monospace; }}
+    tr.wrong {{ background: #fef2f2; color: #dc2626; font-weight: bold; }}
+    tr.exp {{ background: #f9fafb; color: #6b7280; }}
+    </style>
+    </head>
+    <body>
+    <h1>테스트셋 모델별 평가 결과</h1>
+    {''.join(html_sections)}
+    </body>
+    </html>"""
+
+    html_path = out_dir / "predict_table.html"
+    html_path.write_text(html_doc, encoding="utf-8")
+    print(f"\n결과 표 저장 완료: {html_path}")
+    webbrowser.open(html_path.resolve().as_uri())
 
 
 if __name__ == "__main__":
