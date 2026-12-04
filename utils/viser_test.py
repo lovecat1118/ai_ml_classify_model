@@ -83,7 +83,7 @@ class PoseViser:
     # ---------------------------------
     # 4) Play Full Sequence
     # ---------------------------------
-    def play_sequence(self, seq):
+    def play_sequence(self, seq, on_frame=None):
         """
         seq: (T,33,3)
         """
@@ -93,6 +93,8 @@ class PoseViser:
             while True:
                 for t in range(seq.shape[0]):
                     self._update_frame(seq[t])
+                    if on_frame is not None:
+                        on_frame(t)
                     time.sleep(1 / self.fps)
         except KeyboardInterrupt:
             print("🛑 Stopped.")
