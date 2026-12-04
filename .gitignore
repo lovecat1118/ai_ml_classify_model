@@ -4,6 +4,8 @@ data/raw_videos/*
 !data/raw_videos/.gitkeep
 
 data/test_videos/*
+!data/test_videos/experimental/
+data/test_videos/experimental/*
 !data/test_videos/experimental/.gitkeep
 
 __pycache__/
