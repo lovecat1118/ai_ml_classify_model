@@ -34,9 +34,20 @@ pose_model = mp_pose.Pose(
 )
 
 
-def extract_3d_keypoints(video_path, dir_path=RAW_KEYPOINT_DIR, name="Data"):
+def extract_3d_keypoints(
+    video_path,
+    dir_path=RAW_KEYPOINT_DIR,
+    name="Data",
+    overwrite=False,  # True이면 기존 npz 파일이 있어도 덮어쓰기
+):
     # 출력 대상 폴더가 없으면 자동 생성
     os.makedirs(dir_path, exist_ok=True)
+    out_path = os.path.join(dir_path, f"{name}.npz")
+
+    # ✅ 이미 유효한 키포인트 파일이 존재하면 건너뜀
+    if not overwrite and os.path.exists(out_path) and os.path.getsize(out_path) > 0:
+        print(f"⏭️ 이미 존재함 (건너뜀) → {out_path}")
+        return
 
     cap = cv2.VideoCapture(video_path)
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
@@ -80,12 +91,11 @@ def extract_3d_keypoints(video_path, dir_path=RAW_KEYPOINT_DIR, name="Data"):
         return
 
     df = pd.DataFrame(pose_rows)
-    out_path = os.path.join(dir_path, f"{name}.npz")
     np.savez(out_path, data=df.to_numpy())
     print(f"📌 Saved 3D keypoints ({len(df) // 33} frames) → {out_path}")
 
 
-def process_folder(video_dir, out_dir):
+def process_folder(video_dir, out_dir, overwrite=False):
     # 하위 클래스 폴더들까지 재귀적으로 탐색하여 .mp4 파일만 수집
     video_paths = sorted(
         glob.glob(os.path.join(video_dir, "**", "*.mp4"), recursive=True)
@@ -101,12 +111,16 @@ def process_folder(video_dir, out_dir):
         os.makedirs(target_out_dir, exist_ok=True)
 
         name = os.path.splitext(os.path.basename(video_path))[0]
-        extract_3d_keypoints(video_path, target_out_dir, name)
+        extract_3d_keypoints(video_path, target_out_dir, name, overwrite=overwrite)
 
 
 def main():
     process_folder(RAW_VIDEO_DIR, RAW_KEYPOINT_DIR)
     process_folder(TEST_VIDEO_DIR, TEST_KEYPOINT_DIR)
+
+    # 덮어쓰기로 불러오고 싶을 때 (사용시 위 코드는 주석 처리)
+    # process_folder(RAW_VIDEO_DIR, RAW_KEYPOINT_DIR, overwrite=True)
+    # process_folder(TEST_VIDEO_DIR, TEST_KEYPOINT_DIR, overwrite=True)  
 
 
 if __name__ == "__main__":
