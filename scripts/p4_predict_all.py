@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 ActionMLP = import_module("p3_train_mlp").ActionMLP
 ActionCNN = import_module("p3_train_cnn").ActionCNN
+ActionRNN = import_module("p3_train_rnn").ActionRNN
 
 MODEL_DIR = ROOT / "checkpoints"
 LABEL_PATH = ROOT / "data" / "dataset" / "labels.json"
@@ -33,10 +34,10 @@ pd.set_option("display.unicode.east_asian_width", True)
 
 def create_model_from_filename(stem_name, num_classes):
     name = stem_name.lower()
-    # if "lstm" in name:
-    #     return ActionLSTM(num_classes=num_classes)
     if "cnn" in name:
         return ActionCNN(num_classes=num_classes)
+    if "rnn" in name:
+        return ActionRNN(num_classes=num_classes)
     return ActionMLP(num_classes=num_classes)
 
 
