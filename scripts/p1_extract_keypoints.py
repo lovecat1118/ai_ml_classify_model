@@ -1,5 +1,3 @@
-# scripts/extract_local_keypoints.py
-
 import os
 import glob
 import cv2
