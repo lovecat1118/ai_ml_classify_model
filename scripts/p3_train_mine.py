@@ -9,6 +9,7 @@ from torch.utils.data import TensorDataset, DataLoader
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data" / "dataset"
 MODEL_DIR = ROOT / "checkpoints"
+MODEL_FILENAME = "best_mine.pth"
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
 BATCH_SIZE = 16
@@ -137,7 +138,7 @@ def main():
 
             torch.save(
                 model.state_dict(),
-                MODEL_DIR / "best_mine.pth"
+                MODEL_DIR / MODEL_FILENAME
             )
 
     print("\nTraining completed.")
