@@ -116,7 +116,9 @@ def build_svg_polylines(model_frame_probs, true_idx, total_frames):
     return polylines
 
 
-def render_true_prob_chart(frame_idx, total_frames, true_label, true_idx, model_frame_probs, svg_polylines):
+def render_true_prob_chart(
+    frame_idx, total_frames, true_label, true_idx, model_frame_probs, svg_polylines
+):
     """정답 라벨 예측 확률 추이 꺾은선그래프(SVG) HTML 생성"""
     if true_idx is None:
         return (
@@ -134,7 +136,6 @@ def render_true_prob_chart(frame_idx, total_frames, true_label, true_idx, model_
 
     cur_x = pad_l + (frame_idx / denom) * plot_w
 
-    # 범례
     legend_items = []
     for idx, model_name in enumerate(model_frame_probs.keys()):
         color = MODEL_COLORS[idx % len(MODEL_COLORS)]
@@ -145,24 +146,19 @@ def render_true_prob_chart(frame_idx, total_frames, true_label, true_idx, model_
             f"{model_name}</span>"
         )
 
-    # SVG 요소 조립
     svg_parts = [
         f"<svg viewBox='0 0 {width} {height}' style='width: 100%; height: auto; display: block; margin-top: 4px;'>",
-        # 가로 기준선 (100%, 50%, 0%)
         f"<line x1='{pad_l}' y1='{pad_t}' x2='{pad_l + plot_w}' y2='{pad_t}' stroke='#e5e7eb' stroke-width='1'/>",
         f"<line x1='{pad_l}' y1='{pad_t + plot_h / 2:.1f}' x2='{pad_l + plot_w}' y2='{pad_t + plot_h / 2:.1f}' "
         "stroke='#d1d5db' stroke-width='1' stroke-dasharray='3,3'/>",
         f"<line x1='{pad_l}' y1='{pad_t + plot_h}' x2='{pad_l + plot_w}' y2='{pad_t + plot_h}' stroke='#9ca3af' stroke-width='1'/>",
-        # Y축 라벨
         f"<text x='{pad_l - 4}' y='{pad_t + 3}' font-size='9' text-anchor='end' fill='#666'>100%</text>",
         f"<text x='{pad_l - 4}' y='{pad_t + plot_h / 2 + 3:.1f}' font-size='9' text-anchor='end' fill='#666'>50%</text>",
         f"<text x='{pad_l - 4}' y='{pad_t + plot_h + 3}' font-size='9' text-anchor='end' fill='#666'>0%</text>",
-        # X축 라벨
         f"<text x='{pad_l}' y='{height - 4}' font-size='9' text-anchor='start' fill='#666'>1</text>",
         f"<text x='{pad_l + plot_w}' y='{height - 4}' font-size='9' text-anchor='end' fill='#666'>{total_frames}f</text>",
     ]
 
-    # 모델별 꺾은선
     for idx, (model_name, _) in enumerate(model_frame_probs.items()):
         color = MODEL_COLORS[idx % len(MODEL_COLORS)]
         pts = svg_polylines.get(model_name, "")
@@ -171,13 +167,11 @@ def render_true_prob_chart(frame_idx, total_frames, true_label, true_idx, model_
                 f"<polyline fill='none' stroke='{color}' stroke-width='1.8' points='{pts}'/>"
             )
 
-    # 현재 프레임 세로선
     svg_parts.append(
         f"<line x1='{cur_x:.1f}' y1='{pad_t}' x2='{cur_x:.1f}' y2='{pad_t + plot_h}' "
         "stroke='#111827' stroke-width='1' stroke-dasharray='2,2'/>"
     )
 
-    # 현재 프레임 위치 점(마커)
     for idx, (_, frame_probs) in enumerate(model_frame_probs.items()):
         probs = frame_probs[frame_idx]
         if probs is None:
@@ -201,34 +195,70 @@ def render_true_prob_chart(frame_idx, total_frames, true_label, true_idx, model_
 
 
 def render_probs_html(
-    frame_idx, total_frames, true_label, true_idx, model_frame_probs, svg_polylines, class_names
+    frame_idx,
+    total_frames,
+    true_label,
+    true_idx,
+    model_frame_probs,
+    model_avg_probs,
+    svg_polylines,
+    class_names,
 ):
-    """모델별 현재 프레임 확률 + 정답 확률 추이 꺾은선그래프 HTML 렌더링"""
+    """모델별 현재 프레임 확률(괄호: 전체 평균) + 정답 확률 추이 꺾은선그래프 HTML 렌더링"""
     parts = [
         "<div style='font-family: monospace; font-size: 13px; line-height: 1.6;'>",
         f"<div style='margin-bottom: 6px;'><b>Frame:</b> {frame_idx + 1} / {total_frames}</div>",
     ]
 
     for model_name, frame_probs in model_frame_probs.items():
+        avg_dict = model_avg_probs.get(model_name, {})
         parts.append(
             "<div style='margin-top: 8px; padding-top: 6px; border-top: 1px solid #666;'>"
-            f"<b>[{model_name}]</b>"
+            f"<b>[{model_name}]</b> "
+            "<span style='color: #6b7280; font-size: 11px;'>실시간 (전체평균)</span>"
             "</div>"
         )
         probs = frame_probs[frame_idx]
-        if probs is None:
-            parts.append(
-                f"<div style='color: #888;'>버퍼 수집 중... ({frame_idx + 1}/{SEQ_LENGTH})</div>"
-            )
-            continue
+        top_idx = int(np.argmax(probs)) if probs is not None else -1
+        avg_values = [avg_dict.get(cls, 0.0) for cls in class_names]
+        avg_top_idx = int(np.argmax(avg_values)) if avg_dict else -1
 
-        top_idx = int(np.argmax(probs))
         for i, cls in enumerate(class_names):
-            pct = probs[i] * 100.0
-            style = "color: #ff4d4f; font-weight: bold;" if i == top_idx else ""
-            parts.append(f"<div style='{style}'>{cls}: {pct:5.1f}%</div>")
+            avg_pct = avg_values[i] * 100.0
 
-    # 하단 정답 확률 꺾은선그래프 추가
+            # 실시간 표시 문자열 및 최고 확률 색상
+            if probs is None:
+                realtime_str = "..."
+                style = ""
+            else:
+                realtime_str = f"{probs[i] * 100.0:5.1f}%"
+                if i == top_idx:
+                    if true_idx is None:
+                        style = "color: #2563eb; font-weight: bold;"  # 미학습: 파랑
+                    elif top_idx == true_idx:
+                        style = "color: #16a34a; font-weight: bold;"  # 정답: 초록
+                    else:
+                        style = "color: #ff4d4f; font-weight: bold;"  # 오답: 빨강
+                else:
+                    style = ""
+
+            # 전체 평균 최고 확률 색상
+            if i == avg_top_idx:
+                if true_idx is None:
+                    avg_style = "color: #2563eb; font-weight: bold;"  # 미학습: 파랑
+                elif avg_top_idx == true_idx:
+                    avg_style = "color: #16a34a; font-weight: bold;"  # 정답: 초록
+                else:
+                    avg_style = "color: #ff4d4f; font-weight: bold;"  # 오답: 빨강
+            else:
+                avg_style = "color: #6b7280; font-weight: normal;"
+
+            parts.append(
+                f"<div style='{style}'>{cls}: {realtime_str} "
+                f"<span style='{avg_style}'>({avg_pct:5.1f}%)</span>"
+                "</div>"
+            )
+
     parts.append(
         render_true_prob_chart(
             frame_idx, total_frames, true_label, true_idx, model_frame_probs, svg_polylines
@@ -300,6 +330,7 @@ def main():
         "true_label": "-",
         "true_idx": None,
         "model_frame_probs": None,
+        "model_avg_probs": None,
         "svg_polylines": None,
         "frame_idx": 0,
     }
@@ -311,6 +342,7 @@ def main():
                 state["true_label"] = "-"
                 state["true_idx"] = None
                 state["model_frame_probs"] = None
+                state["model_avg_probs"] = None
                 state["svg_polylines"] = None
                 state["frame_idx"] = 0
             gui_true.value = "-"
@@ -331,6 +363,7 @@ def main():
             with state_lock:
                 state["motion"] = None
                 state["model_frame_probs"] = None
+                state["model_avg_probs"] = None
                 state["svg_polylines"] = None
                 state["frame_idx"] = 0
             gui_probs_panel.content = f"<div style='color: #ff4d4f;'>[건너뜀] {e}</div>"
@@ -341,6 +374,7 @@ def main():
         print(f"\n파일: {file_key} (정답: {true_label})")
 
         model_frame_probs = {}
+        model_avg_probs = {}
         for name, model in models.items():
             probs_dict, _ = predict_all_probs(model, X, id_to_label)
             sorted_items = sorted(
@@ -351,6 +385,7 @@ def main():
             )
             print(f"  - [{name}] (전체 평균) {prob_str}")
             model_frame_probs[name] = compute_realtime_probs(model, motion, device)
+            model_avg_probs[name] = probs_dict
 
         svg_polylines = (
             build_svg_polylines(model_frame_probs, true_idx, len(motion))
@@ -363,6 +398,7 @@ def main():
             state["true_label"] = true_label
             state["true_idx"] = true_idx
             state["model_frame_probs"] = model_frame_probs
+            state["model_avg_probs"] = model_avg_probs
             state["svg_polylines"] = svg_polylines
             state["frame_idx"] = 0
 
@@ -379,6 +415,7 @@ def main():
                 true_label = state["true_label"]
                 true_idx = state["true_idx"]
                 model_frame_probs = state["model_frame_probs"]
+                model_avg_probs = state["model_avg_probs"]
                 svg_polylines = state["svg_polylines"]
                 idx = state["frame_idx"]
                 if motion is not None:
@@ -392,6 +429,7 @@ def main():
                     true_label,
                     true_idx,
                     model_frame_probs,
+                    model_avg_probs,
                     svg_polylines,
                     class_names,
                 )
