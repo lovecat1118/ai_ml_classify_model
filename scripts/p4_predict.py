@@ -15,9 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from utils.viser_test import PoseViser
 
-ActionMLP = import_module("p3_train_mlp").ActionMLP
-ActionCNN = import_module("p3_train_cnn").ActionCNN
-ActionRNN = import_module("p3_train_rnn").ActionRNN
+ActionMLP = import_module("p3_train_mlp_base").ActionMLP
 
 MODEL_DIR = ROOT / "checkpoints"
 LABEL_PATH = ROOT / "data" / "dataset" / "labels.json"
