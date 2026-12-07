@@ -21,6 +21,7 @@ root/
 │   ├── p2_create_dataset.py     # 2단계: 키포인트를 바탕으로 학습용 데이터셋 생성
 │   ├── p3_train_mlp.py          # 3단계-1: MLP 모델 학습 및 결과 저장
 │   ├── p3_train_cnn.py          # 3단계-2: CNN 모델 학습 및 결과 저장
+│   ├── p3_train_rnn.py          # 3단계-3: RNN 모델 학습 및 결과 저장
 │   ├── p4_predict.py            # 4단계-1: 동작별, 모델별 예측 결과 시각화
 │   └── p4_predict_all.py        # 4단계-2: 전체 동작에 대한 모델 결과 확인용으로, results 폴더에 한번에 볼 수 있는 표를 출력함.
 ├── utils/
@@ -36,7 +37,7 @@ root/
 
 다음 코드를 실행하여 필요 패키지를 다운받을 수 있습니다. 가상환경 사용을 권장합니다.
 
-```python
+```bash
 pip install -r requirements.txt
 ```
 
@@ -62,7 +63,7 @@ p1_extract_keypoints 파일을 실행하면, raw_keypoints 폴더와 test_keypoi
 이전 파일을 덮어씁니다.
 
 #### 3. 학습하기
-데이터셋 파일이 폴더에 있는 상태로, p3_train_mlp, p3_train_cnn 중 원하는 것을 실행합니다. 두 파일은 다른 체크포인트를 생성하므로, 둘 다 실행해도 됩니다. 
+데이터셋 파일이 폴더에 있는 상태로, p3_train_mlp, p3_train_cnn, p3_train_rnn 중 원하는 것을 실행합니다. 각 파일은 다른 체크포인트를 생성하므로, 전부 실행해도 됩니다. 
 
 실행하면, 학습된 체크포인트가 checkpoints 폴더에 생성됩니다. 이전 파일을 덮어씁니다.
 
