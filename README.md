@@ -48,7 +48,7 @@ pip install -r requirements.txt
 - 원하는 영상으로 학습시키기 -> 1번부터 차례대로 따라하기
 
 ### 1. 영상 추출
-현재 학습된 클래스는 circle, raiseArms, rotation입니다. circle은 머리 위로 동그라미를 만드는 동작, raiseArms는 T포즈처럼 팔을 벌리는 동작, rotation은 회전 동작입니다. 이 외의 동작은 현재 학습된 모델로서는 감지할 수 없습니다. 그래도 어떤 쪽으로 분류되는지 궁금하다면, experimental 폴더에 넣으면 됩니다.
+현재 학습된 클래스는 circle, raiseArms, rotation입니다. circle은 머리 위로 동그라미를 만드는 동작, raiseArms는 T포즈처럼 팔을 벌리는 동작, rotation은 회전 동작입니다. 이 외의 동작은 현재 학습된 모델로서는 감지할 수 없습니다. 학습되지 않은 동작이 어떤 쪽으로 분류되는지 실험해 보고 싶다면, experimental 폴더에 넣으면 됩니다.
 
 학습용으로 선택한 영상은 raw_videos 폴더에, 테스트용으로 선택한 영상은 test_videos 폴더에 정답 클래스별로 폴더링해 넣습니다.
 
