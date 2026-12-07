@@ -11,17 +11,17 @@ root/
 ├── data/
 │   ├── raw_videos/              # 학습용 원본 영상 (클래스 이름으로 하위 폴더를 만들고 영상을 넣으세요)
 │   ├── test_videos/             # 테스트용 원본 영상 (클래스 이름으로 하위 폴더를 만들고 영상을 넣으세요)
-│   │    └──experimental/        # 학습되지 않은 데이터가 무엇으로 분류되는지 실험할 때 쓰는 폴더
+│   │    └── experimental/        # 학습되지 않은 데이터가 무엇으로 분류되는지 실험할 때 쓰는 폴더 (영상)
 │   ├── raw_keypoints/           # 학습용 영상에서 추출된 키포인트 (클래스 이름으로 된 하위 폴더로 구별)
 │   ├── test_keypoints/          # 테스트용 영상에서 추출된 키포인트 (클래스 이름으로 된 하위 폴더로 구별)
-│   │    └──experimental/        # 학습되지 않은 데이터가 무엇으로 분류되는지 실험할 때 쓰는 폴더
+│   │    └── experimental/        # 학습되지 않은 데이터가 무엇으로 분류되는지 실험할 때 쓰는 폴더 (키포인트)
 │   └── dataset/                 # 학습용 데이터셋 폴더 
 ├── scripts/
 │   ├── p1_extract_keypoints.py  # 1단계: 영상에서 3D 키포인트 추출
 │   ├── p2_create_dataset.py     # 2단계: 키포인트를 바탕으로 학습용 데이터셋 생성
-│   ├── p3_train_mlp.py          # 3단계-1: MLP 모델 학습 및 결과 저장
-│   ├── p3_train_cnn.py          # 3단계-2: CNN 모델 학습 및 결과 저장
-│   ├── p3_train_rnn.py          # 3단계-3: RNN 모델 학습 및 결과 저장
+│   ├── p3_train_mlp_base.py     # 3단계-1: MLP 모델 학습 및 결과 저장
+│   ├── p3_train_mlp_upgrade.py  # 3단계-2: 업그레이드된 MLP 모델 학습 및 결과 저장
+│   ├── p3_train_mlp_upgrade2.py # 3단계-3: 추가 업그레이드된 MLP 모델 학습 및 결과 저장
 │   ├── p4_predict.py            # 4단계-1: 동작별, 모델별 예측 결과 시각화
 │   └── p4_predict_all.py        # 4단계-2: 전체 동작에 대한 모델 결과 확인용으로, results 폴더에 한번에 볼 수 있는 표를 출력함.
 ├── utils/
@@ -75,19 +75,19 @@ python scripts/p2_create_dataset.py
 이전 파일을 덮어씁니다.
 
 #### 3. 학습하기
-데이터셋 파일이 폴더에 있는 상태로, p3_train_mlp, p3_train_cnn, p3_train_rnn 중 원하는 것을 실행합니다. 각 파일은 다른 체크포인트를 생성하므로, 전부 실행해도 됩니다. 
+데이터셋 파일이 폴더에 있는 상태로, p3_train_mlp_base, p3_train_mlp_upgrade, p3_train_mlp_upgrade2 중 원하는 것을 실행합니다. 각 파일은 다른 체크포인트를 생성하므로, 전부 실행해도 됩니다. 
 
 파일 실행 명령은 다음과 같습니다.
 ```bash
-python scripts/p3_train_mlp.py
+python scripts/p3_train_mlp_base.py
 ```
 
 ```bash
-python scripts/p3_train_cnn.py
+python scripts/p3_train_mlp_upgrade.py
 ```
 
 ```bash
-python scripts/p3_train_rnn.py
+python scripts/p3_train_mlp_upgrade2.py
 ```
 
 실행하면, 학습된 체크포인트가 checkpoints 폴더에 생성됩니다. 이전 파일을 덮어씁니다.
@@ -119,3 +119,17 @@ python scripts/p4_predict_all.py
 ```
 
 ## 4. 결과 요약
+
+정규 테스트셋 24개 영상(`circle` 12, `raiseArms` 7, `rotation` 5 / 미학습 관찰용 `experimental/rest.npz` 1개 제외)을 대상으로 단계별 모델 성능을 평가했습니다.
+
+| 모델 | 주요 설정 | 정확도 | circle 재현율 | raiseArms 재현율 | rotation 재현율 | 비고 |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| `best_mlp` | 기준 `ActionMLP` (Epochs=30) | 19/24 (79.2%) | 91.7% | 42.9% | 100.0% | 측면 각도(45°·90°) `raiseArms` 4건 오분류 |
+| `best_mlp_upgrade` | Y축 회전 증강(±100°) + 역비율 가중치 (Epochs=60) | 21/24 (87.5%) | 83.3% | 100.0% | 80.0% | 측면 각도 100% 해결, `raiseArms` 과쏠림 발생 |
+| `best_mlp_upgrade_v2` | Y축 회전 + 속도 증강(0.5x~1.0x), 가중치 제거 (Epochs=80) | 20/24 (83.3%) | 83.3% | 71.4% | 100.0% | 느린 회전 해결, `rotation` 쏠림 재발 (체크포인트 삭제) |
+| **`best_mlp_upgrade2` (최종)** | **Y축 회전 + 속도 증강 + `sqrt` 완화 가중치 (Epochs=80)** | **22/24 (91.7%)** | **83.3%** | **100.0%** | **100.0%** | **기준 대비 +12.5%p 향상, 최종 모델 선정** |
+
+### 핵심 요약
+* **최종 모델(`best_mlp_upgrade2`):** 기준 모델(`79.2%`) 대비 정확도를 +12.5%p 끌어올려 91.7%(22/24)를 달성했으며, `raiseArms`(7/7)와 `rotation`(5/5) 재현율 100%, `circle` 정밀도 100%를 기록했습니다.
+* **개선 효과:** 3D Y축 회전 증강으로 45°·90° 측면 각도 오분류를 해소했고, 속도 증강(`0.5x~1.0x`)과 제곱근(`sqrt`) 완화 클래스 가중치를 결합해 느린 동작 대응력과 클래스 균형을 동시에 확보했습니다.
+* **남은 한계:** 최종 모델의 오분류 2건(`circle_slow.npz`, `circle_sitFloor_startDelay_blind.npz`)은 느린 동작 중 `raiseArms`와 물리적으로 겹치는 중간 자세 및 긴 시작 대기 구간의 평균 희석으로 인해 발생했으며, 미학습 정지 상태(`experimental/rest.npz`)는 3개 클래스 중 하나(`circle` 69.4%)로 강제 분류됩니다.
