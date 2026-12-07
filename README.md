@@ -54,16 +54,41 @@ pip install -r requirements.txt
 
 p1_extract_keypoints 파일을 실행하면, raw_keypoints 폴더와 test_keypoints 폴더에 각각 학습용 영상과 테스트용 영상으로부터 추출한 키포인트 파일이 생성됩니다. 클래스명에 따른 하위 폴더 안에 분류되어 있습니다. 
 
+파일 실행 명령은 다음과 같습니다.
+
+```bash
+python scripts/p1_extract_keypoints.py
+```
+
 키포인트 파일은 이전 파일을 덮어쓰지 않습니다. 덮어쓰기를 원할 경우 p1_extract_keypoints 파일 안의 '덮어쓰기로 불러오고 싶을 때' 주석을 찾아가세요.
 
 
 #### 2. 데이터셋 생성
 키포인트 파일이 폴더에 있는 상태로 p2_create_dataset 파일을 실행하면, 데이터셋이 dataset 폴더에 생성됩니다. 
 
+파일 실행 명령은 다음과 같습니다.
+
+```bash
+python scripts/p2_create_dataset.py
+```
+
 이전 파일을 덮어씁니다.
 
 #### 3. 학습하기
 데이터셋 파일이 폴더에 있는 상태로, p3_train_mlp, p3_train_cnn, p3_train_rnn 중 원하는 것을 실행합니다. 각 파일은 다른 체크포인트를 생성하므로, 전부 실행해도 됩니다. 
+
+파일 실행 명령은 다음과 같습니다.
+```bash
+python scripts/p3_train_mlp.py
+```
+
+```bash
+python scripts/p3_train_cnn.py
+```
+
+```bash
+python scripts/p3_train_rnn.py
+```
 
 실행하면, 학습된 체크포인트가 checkpoints 폴더에 생성됩니다. 이전 파일을 덮어씁니다.
 
@@ -71,6 +96,12 @@ p1_extract_keypoints 파일을 실행하면, raw_keypoints 폴더와 test_keypoi
 
 #### 1. 개별 시각화
 p4_predict 파일을 실행하면 동작을 선택하고 그 동작을 모델이 어떻게 예측했는지 볼 수 있습니다. 모델은 체크포인트 폴더 안에 있으면 자동으로 감지됩니다. 한 번에 표시되는 최대 개수는 3개입니다. 
+
+파일 실행 명령은 다음과 같습니다.
+
+```bash
+python scripts/p4_predict.py
+```
 
 터미널 창에 뜬 웹사이트 링크(viser 링크)에 접속한 후 오른쪽 선택 창에서 테스트하고 싶은 영상의 이름을 선택하면 모션, 실제 라벨, 실시간 라벨별 예측 확률, 전체 프레임 확률 평균, 프레임당 정답 라벨의 확률 그래프가 표시됩니다. 
 
@@ -80,3 +111,19 @@ p4_predict 파일을 실행하면 동작을 선택하고 그 동작을 모델이
 
 #### 2. 전체 시각화
 p4_predict_all 파일을 실행하면 전체 동작의 예측 결과와 혼동 행렬을 표로 볼 수 있습니다. 결과는 results 폴더에 저장되며 파일을 실행하면 자동으로 열립니다.
+
+파일 실행 명령은 다음과 같습니다.
+
+```bash
+python scripts/p4_predict_all.py
+```
+
+## 4. 결과 요약
+
+정규 테스트 영상 20개 기준 (`experimental` 3개 제외), 최종 모델로 **`best_mlp`**를 선정했습니다.
+
+| 모델 | 정확도 | 비고 |
+| :--- | :---: | :--- |
+| `best_mlp` (최종) | **19/20 (95.0%)** | 예외 상황(느린 동작, 가림, 지연)에서 가장 안정적 |
+| `best_rnn` | 17/20 (85.0%) | 대기·느린 구간에서 확률 급락으로 평균 하락 |
+| `best_cnn` | 16/20 (80.0%) | 대기·가림 구간에서 `rotation` 쏠림 및 평균 하락 |
