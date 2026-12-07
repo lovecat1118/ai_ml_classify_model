@@ -92,7 +92,7 @@ def build_confusion_matrix_html(true_labels, pred_labels, class_names):
             counts[(t, p)] += 1
 
     header_cells = (
-        "<th>실제 / 예측</th>"
+        "<th>실제 ╲ 예측</th>"
         + "".join(f"<th>{c}</th>" for c in col_labels)
         + "<th class='cm-sum'>합계</th>"
         + "<th class='cm-sum'>재현율</th>"
