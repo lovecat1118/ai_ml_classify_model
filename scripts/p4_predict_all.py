@@ -80,6 +80,79 @@ def predict_all_probs(model, X, id_to_label):
     return probs_dict, top_label
 
 
+def build_confusion_matrix_html(true_labels, pred_labels, class_names):
+    if not true_labels:
+        return "<p class='cm-note'>평가 가능한 샘플이 없어 혼동 행렬을 표시할 수 없습니다.</p>"
+
+    row_labels = list(class_names) + [
+        lbl for lbl in sorted(set(true_labels)) if lbl not in class_names
+    ]
+    col_labels = list(class_names)
+    counts = {(r, c): 0 for r in row_labels for c in col_labels}
+    for t, p in zip(true_labels, pred_labels):
+        if (t, p) in counts:
+            counts[(t, p)] += 1
+
+    header_cells = (
+        "<th>실제 \\ 예측</th>"
+        + "".join(f"<th>{c}</th>" for c in col_labels)
+        + "<th class='cm-sum'>합계</th>"
+        + "<th class='cm-sum'>재현율</th>"
+    )
+
+    body_rows = []
+    for r in row_labels:
+        row_total = sum(counts[(r, c)] for c in col_labels)
+        cells = [f"<th>{r}</th>"]
+        for c in col_labels:
+            val = counts[(r, c)]
+            if r == c:
+                cls = "cm-diag" if val > 0 else "cm-zero"
+            else:
+                cls = "cm-err" if val > 0 else "cm-zero"
+            cells.append(f"<td class='{cls}'>{val}</td>")
+
+        recall_str = (
+            f"{(counts[(r, r)] / row_total) * 100:.1f}%"
+            if (r in col_labels and row_total > 0)
+            else "-"
+        )
+        cells.append(f"<td class='cm-sum'>{row_total}</td>")
+        cells.append(f"<td class='cm-sum'>{recall_str}</td>")
+        body_rows.append(f"<tr>{''.join(cells)}</tr>")
+
+    col_totals = [sum(counts[(r, c)] for r in row_labels) for c in col_labels]
+    grand_total = sum(col_totals)
+    correct_total = sum(counts[(c, c)] for c in col_labels if c in row_labels)
+    overall_acc = f"{(correct_total / grand_total) * 100:.1f}%" if grand_total else "-"
+
+    total_row_cells = (
+        ["<th class='cm-sum'>합계</th>"]
+        + [f"<td class='cm-sum'>{tot}</td>" for tot in col_totals]
+        + [f"<td class='cm-sum'>{grand_total}</td>", "<td class='cm-sum'>-</td>"]
+    )
+    body_rows.append(f"<tr>{''.join(total_row_cells)}</tr>")
+
+    precision_cells = ["<th class='cm-sum'>정밀도</th>"]
+    for c, col_tot in zip(col_labels, col_totals):
+        prec_str = (
+            f"{(counts[(c, c)] / col_tot) * 100:.1f}%"
+            if (c in row_labels and col_tot > 0)
+            else "-"
+        )
+        precision_cells.append(f"<td class='cm-sum'>{prec_str}</td>")
+    precision_cells.append("<td class='cm-sum'>-</td>")
+    precision_cells.append(f"<td class='cm-sum'>{overall_acc}</td>")
+    body_rows.append(f"<tr>{''.join(precision_cells)}</tr>")
+
+    return f"""
+        <table class="cm-table">
+            <thead><tr>{header_cells}</tr></thead>
+            <tbody>{''.join(body_rows)}</tbody>
+        </table>
+    """
+
+
 def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -130,10 +203,14 @@ def main():
     # 3. 모델별 전체 테스트 결과 표 생성 (HTML 저장 후 브라우저 자동 실행)
     out_dir = ROOT / "results"
     out_dir.mkdir(exist_ok=True)
-    html_sections = []
+    cm_cards = []
+    detail_sections = []
+    exp_note_global = ""
 
     for model_name, model in models.items():
         rows = []
+        eval_true_labels = []
+        eval_pred_labels = []
         correct_count = 0
         eval_count = 0
         exp_count = 0
@@ -146,6 +223,8 @@ def main():
                 exp_count += 1
             else:
                 eval_count += 1
+                eval_true_labels.append(true_label)
+                eval_pred_labels.append(pred_label)
                 is_correct = pred_label == true_label
                 if is_correct:
                     correct_count += 1
@@ -164,11 +243,25 @@ def main():
         df = pd.DataFrame(rows)
         acc = (correct_count / eval_count) * 100 if eval_count else 0.0
         exp_note = f" | experimental {exp_count}개 제외" if exp_count else ""
+        if exp_count and not exp_note_global:
+            exp_note_global = f"<span class='cm-note'>(experimental {exp_count}개 제외)</span>"
 
         # 터미널에는 요약 1줄만 출력
         print(f"[{model_name}] 정확도: {correct_count}/{eval_count} ({acc:.1f}%){exp_note}")
 
-        # HTML 표 생성 (X는 빨간색, -는 회색 강조)
+        # 상단 혼동 행렬 카드 생성
+        cm_html = build_confusion_matrix_html(eval_true_labels, eval_pred_labels, class_names)
+        cm_cards.append(f"""
+        <div class="cm-card">
+            <div class="cm-card-title">
+                <a href="#model-{model_name}">{model_name}</a>
+                <span class="badge">{correct_count}/{eval_count} ({acc:.1f}%)</span>
+            </div>
+            {cm_html}
+        </div>
+        """)
+
+        # 하단 세부 예측 결과 표 생성 (X는 빨간색, -는 회색 강조)
         headers = "".join(f"<th>{col}</th>" for col in df.columns)
         body_rows = []
         for _, r in df.iterrows():
@@ -177,11 +270,11 @@ def main():
             cells = "".join(f"<td>{r[col]}</td>" for col in df.columns)
             body_rows.append(f"<tr class='{row_cls}'>{cells}</tr>")
 
-        html_sections.append(f"""
-        <h2>모델: {model_name}
+        detail_sections.append(f"""
+        <h2 id="model-{model_name}">모델: {model_name}
             <span class="badge">정확도: {correct_count}/{eval_count} ({acc:.1f}%){exp_note}</span>
         </h2>
-        <table>
+        <table class="result-table">
             <thead><tr>{headers}</tr></thead>
             <tbody>{''.join(body_rows)}</tbody>
         </table>
@@ -194,19 +287,42 @@ def main():
     <title>모델 평가 결과</title>
     <style>
     body {{ font-family: 'Malgun Gothic', sans-serif; padding: 24px; background: #fafafa; color: #222; }}
+    h1 {{ margin-top: 0; }}
     h2 {{ margin-top: 32px; font-size: 18px; }}
+    .section-title {{ margin: 20px 0 12px; font-size: 18px; }}
     .badge {{ font-size: 13px; font-weight: normal; color: #555; margin-left: 8px; }}
-    table {{ border-collapse: collapse; width: 100%; background: #fff; font-size: 13px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }}
+    .cm-grid {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 32px; }}
+    @media (max-width: 1100px) {{ .cm-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
+    @media (max-width: 720px) {{ .cm-grid {{ grid-template-columns: 1fr; }} }}
+    .cm-card {{ background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); overflow-x: auto; }}
+    .cm-card-title {{ display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; font-size: 15px; font-weight: 700; }}
+    .cm-card-title a {{ color: #111827; text-decoration: none; }}
+    .cm-card-title a:hover {{ text-decoration: underline; }}
+    table {{ border-collapse: collapse; background: #fff; font-size: 13px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }}
+    table.result-table {{ width: 100%; }}
+    table.cm-table {{ width: 100%; box-shadow: none; font-size: 12px; }}
     th, td {{ border: 1px solid #e5e7eb; padding: 7px 10px; text-align: center; }}
+    table.cm-table th, table.cm-table td {{ padding: 6px 8px; white-space: nowrap; }}
     th {{ background: #f3f4f6; font-weight: 600; }}
-    td:first-child {{ text-align: left; font-family: monospace; }}
+    table.result-table td:first-child {{ text-align: left; font-family: monospace; }}
     tr.wrong {{ background: #fef2f2; color: #dc2626; font-weight: bold; }}
     tr.exp {{ background: #f9fafb; color: #6b7280; }}
+    td.cm-diag {{ background: #ecfdf5; color: #047857; font-weight: bold; }}
+    td.cm-err {{ background: #fef2f2; color: #dc2626; font-weight: bold; }}
+    td.cm-zero {{ color: #9ca3af; }}
+    td.cm-sum, th.cm-sum {{ background: #f9fafb; font-weight: 600; color: #374151; }}
+    .cm-note {{ font-size: 12px; font-weight: normal; color: #6b7280; margin-left: 6px; }}
+    hr.divider {{ border: 0; border-top: 1px solid #e5e7eb; margin: 28px 0 8px; }}
     </style>
     </head>
     <body>
     <h1>테스트셋 모델별 평가 결과</h1>
-    {''.join(html_sections)}
+    <h2 class="section-title">혼동 행렬 요약 {exp_note_global}</h2>
+    <div class="cm-grid">
+        {''.join(cm_cards)}
+    </div>
+    <hr class="divider">
+    {''.join(detail_sections)}
     </body>
     </html>"""
 
