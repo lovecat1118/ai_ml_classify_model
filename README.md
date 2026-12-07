@@ -52,7 +52,7 @@ pip install -r requirements.txt
 
 학습용으로 선택한 영상은 raw_videos 폴더에, 테스트용으로 선택한 영상은 test_videos 폴더에 정답 클래스별로 폴더링해 넣습니다.
 
-p1_extract_keypoints 파일을 실행하면, raw_keypoints 폴더와 test_keypoints 폴더에 각각 학습용 영상과 테스트용 영상으로부터 추출한 키포인트 파일이 생성됩니다. 클래스명에 따른 하위 폴더 안에 분류되어 있습니다. 
+영상 폴더에 영상이 들어 있는 상태로 p1_extract_keypoints 파일을 실행하면, raw_keypoints 폴더와 test_keypoints 폴더에 각각 학습용 영상과 테스트용 영상으로부터 추출한 키포인트 파일이 생성됩니다. 클래스명에 따른 하위 폴더 안에 분류되어 있습니다. 
 
 파일 실행 명령은 다음과 같습니다.
 
