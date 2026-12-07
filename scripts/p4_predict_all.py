@@ -13,9 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-ActionMLP = import_module("p3_train_mlp").ActionMLP
-ActionCNN = import_module("p3_train_cnn").ActionCNN
-ActionRNN = import_module("p3_train_rnn").ActionRNN
+ActionMLP = import_module("p3_train_mlp_base").ActionMLP
 
 MODEL_DIR = ROOT / "checkpoints"
 LABEL_PATH = ROOT / "data" / "dataset" / "labels.json"
@@ -94,7 +92,7 @@ def build_confusion_matrix_html(true_labels, pred_labels, class_names):
             counts[(t, p)] += 1
 
     header_cells = (
-        "<th>실제 \\ 예측</th>"
+        "<th>실제 / 예측</th>"
         + "".join(f"<th>{c}</th>" for c in col_labels)
         + "<th class='cm-sum'>합계</th>"
         + "<th class='cm-sum'>재현율</th>"
